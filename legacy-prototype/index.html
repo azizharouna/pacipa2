@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PACIPA — Tableau de Bord National</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- ── SIDEBAR ──────────────────────────────────────────────────────── -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🌾</div>
+                <h1>PACIPA</h1>
+                <p>TABLEAU DE BORD NATIONAL</p>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Supervision</div>
+                <div class="nav-item active">
+                    <span class="nav-icon">📊</span> Vue d'ensemble
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">🗺️</span> Carte régionale
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">👨‍🌾</span> Bénéficiaires
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">🌾</span> Périmètres irrigués
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">🐄</span> Élevage
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Agents terrain</div>
+                <div class="nav-item">
+                    <span class="nav-icon">👤</span> Agents actifs
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">☁️</span> Synchronisation
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Reporting</div>
+                <div class="nav-item" onclick="openModal()">
+                    <span class="nav-icon">📄</span> Export Banque Mondiale
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">📈</span> Indicateurs PDO
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="wb-badge">
+                    <div class="wb-label">FINANCEMENT</div>
+                    <div class="wb-value">IDA Credit #76070</div>
+                    <div class="wb-label" style="margin-top:6px">PHASE 1</div>
+                    <div class="wb-value">350M USD · 2025–2030</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ── MAIN ─────────────────────────────────────────────────────────── -->
+        <div class="main">
+
+            <!-- Topbar -->
+            <div class="topbar">
+                <div class="topbar-left">
+                    <div>
+                        <div class="topbar-title">Vue d'ensemble nationale</div>
+                        <div class="topbar-date" id="topbar-date">Chargement...</div>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div class="online-pill">
+                        <div class="online-dot"></div>
+                        <span id="sync-time">Sync: 14:32</span>
+                    </div>
+                    <button class="btn btn-outline" onclick="refreshData()">⟳ Actualiser</button>
+                    <button class="btn btn-gold" onclick="openModal()">📄 Export Banque Mondiale</button>
+                </div>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="filter-bar">
+                <span class="filter-label">Période :</span>
+                <button class="filter-btn active" onclick="setFilter(this, '7j')">7 jours</button>
+                <button class="filter-btn" onclick="setFilter(this, '30j')">30 jours</button>
+                <button class="filter-btn" onclick="setFilter(this, '90j')">90 jours</button>
+                <button class="filter-btn" onclick="setFilter(this, 'all')">Tout</button>
+                <span style="margin-left:auto; display:flex; gap:8px; align-items:center">
+                    <span class="filter-label">Région :</span>
+                    <select class="filter-select">
+                        <option>Toutes les régions</option>
+                        <option>Agadez</option>
+                        <option>Diffa</option>
+                        <option>Dosso</option>
+                        <option>Maradi</option>
+                        <option>Tahoua</option>
+                        <option>Tillabéri</option>
+                        <option>Zinder</option>
+                        <option>Niamey</option>
+                    </select>
+                    <span class="filter-label">Type :</span>
+                    <select class="filter-select">
+                        <option>Toutes activités</option>
+                        <option>Bénéficiaires</option>
+                        <option>Périmètres</option>
+                        <option>Élevage</option>
+                        <option>Marchés</option>
+                    </select>
+                </span>
+            </div>
+
+            <!-- Content -->
+            <div class="content">
+
+                <!-- KPI Row -->
+                <div class="kpi-row">
+                    <div class="kpi-card green fade-in">
+                        <div class="kpi-label">Bénéficiaires enregistrés</div>
+                        <div class="kpi-value" id="kpi-beneficiaires">0</div>
+                        <div class="kpi-trend up">↑ +284 cette semaine</div>
+                        <div class="kpi-sub">Objectif Phase 1: 2 000 000</div>
+                        <div class="kpi-icon">👨‍🌾</div>
+                    </div>
+                    <div class="kpi-card gold fade-in-2">
+                        <div class="kpi-label">Collectes terrain</div>
+                        <div class="kpi-value" id="kpi-collectes">0</div>
+                        <div class="kpi-trend up">↑ +47 aujourd'hui</div>
+                        <div class="kpi-sub">Par 38 agents actifs</div>
+                        <div class="kpi-icon">📋</div>
+                    </div>
+                    <div class="kpi-card blue fade-in-3">
+                        <div class="kpi-label">Périmètres irrigués</div>
+                        <div class="kpi-value" id="kpi-perimetre">0</div>
+                        <div class="kpi-trend up">↑ +12 ce mois</div>
+                        <div class="kpi-sub">Objectif: 18 100 ha</div>
+                        <div class="kpi-icon">🌾</div>
+                    </div>
+                    <div class="kpi-card red fade-in-4">
+                        <div class="kpi-label">Données non synchronisées</div>
+                        <div class="kpi-value" id="kpi-pending">0</div>
+                        <div class="kpi-trend down">⚠ 6 agents hors ligne</div>
+                        <div class="kpi-sub">Sync auto dès connexion</div>
+                        <div class="kpi-icon">⏳</div>
+                    </div>
+                </div>
+
+                <!-- Map + Regions -->
+                <div class="grid-3 fade-in-2">
+
+                    <!-- Niger Map -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">🗺️ Couverture géographique</div>
+                                <div class="card-sub">ACTIVITÉS PAR RÉGION — NIGER</div>
+                            </div>
+                            <div style="display:flex;gap:8px">
+                                <div
+                                    style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--slate-light)">
+                                    <div
+                                        style="width:10px;height:10px;border-radius:50%;background:var(--forest-light)">
+                                    </div> Actif
+                                </div>
+                                <div
+                                    style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--slate-light)">
+                                    <div style="width:10px;height:10px;border-radius:50%;background:var(--gold-light)">
+                                    </div> Modéré
+                                </div>
+                                <div
+                                    style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--slate-light)">
+                                    <div style="width:10px;height:10px;border-radius:50%;background:#E2E8F0"></div>
+                                    Faible
+                                </div>
+                            </div>
+                        </div>
+                        <div class="map-container">
+                            <svg class="map-svg" viewBox="0 0 500 340" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Niger simplified map outline -->
+                                <defs>
+                                    <radialGradient id="bg-grad" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" style="stop-color:#E8F4E8;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#D8EED8;stop-opacity:1" />
+                                    </radialGradient>
+                                    <filter id="shadow">
+                                        <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.15" />
+                                    </filter>
+                                </defs>
+                                <rect width="500" height="340" fill="url(#bg-grad)" />
+
+                                <!-- Simplified Niger regions as approximate polygons -->
+                                <!-- Agadez -->
+                                <polygon points="140,20 380,20 380,160 280,180 200,160 140,140" fill="#2D6A4F"
+                                    opacity="0.6" stroke="white" stroke-width="1.5" class="region-poly"
+                                    data-region="Agadez" style="cursor:pointer;transition:opacity 0.2s"
+                                    onmouseover="this.style.opacity=0.9" onmouseout="this.style.opacity=0.6" />
+                                <text x="280" y="90" text-anchor="middle" font-size="11" fill="white" font-weight="bold"
+                                    font-family="Source Sans 3">Agadez</text>
+                                <text x="280" y="105" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.8)"
+                                    font-family="Source Sans 3">312 collectes</text>
+                                <circle cx="260" cy="75" r="5" fill="#F6AD55" opacity="0.9">
+                                    <animate attributeName="r" values="5;7;5" dur="2s" repeatCount="indefinite" />
+                                </circle>
+                                <circle cx="300" cy="95" r="4" fill="#F6AD55" opacity="0.8" />
+                                <circle cx="240" cy="110" r="4" fill="#F6AD55" opacity="0.7" />
+
+                                <!-- Tahoua -->
+                                <polygon points="140,140 200,160 280,180 280,240 200,260 120,240 100,180" fill="#40916C"
+                                    opacity="0.65" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=1"
+                                    onmouseout="this.style.opacity=0.65" />
+                                <text x="185" y="210" text-anchor="middle" font-size="11" fill="white"
+                                    font-weight="bold" font-family="Source Sans 3">Tahoua</text>
+                                <text x="185" y="224" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.8)"
+                                    font-family="Source Sans 3">247 collectes</text>
+                                <circle cx="175" cy="195" r="5" fill="#F6AD55" opacity="0.9">
+                                    <animate attributeName="r" values="5;7;5" dur="2.5s" repeatCount="indefinite" />
+                                </circle>
+
+                                <!-- Zinder -->
+                                <polygon points="280,180 380,160 420,200 400,260 300,280 280,240" fill="#2D6A4F"
+                                    opacity="0.7" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=1"
+                                    onmouseout="this.style.opacity=0.7" />
+                                <text x="350" y="225" text-anchor="middle" font-size="11" fill="white"
+                                    font-weight="bold" font-family="Source Sans 3">Zinder</text>
+                                <text x="350" y="239" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.8)"
+                                    font-family="Source Sans 3">198 collectes</text>
+                                <circle cx="360" cy="210" r="5" fill="#F6AD55" opacity="0.9">
+                                    <animate attributeName="r" values="5;7;5" dur="1.8s" repeatCount="indefinite" />
+                                </circle>
+
+                                <!-- Maradi -->
+                                <polygon points="200,260 280,240 300,280 280,310 200,310 180,290" fill="#40916C"
+                                    opacity="0.6" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=0.9"
+                                    onmouseout="this.style.opacity=0.6" />
+                                <text x="245" y="285" text-anchor="middle" font-size="10" fill="white"
+                                    font-weight="bold" font-family="Source Sans 3">Maradi</text>
+                                <circle cx="250" cy="275" r="4" fill="#F6AD55" opacity="0.8" />
+
+                                <!-- Dosso -->
+                                <polygon points="80,240 120,240 200,260 180,290 140,310 80,300 60,270" fill="#52B788"
+                                    opacity="0.5" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=0.8"
+                                    onmouseout="this.style.opacity=0.5" />
+                                <text x="120" y="275" text-anchor="middle" font-size="10" fill="white"
+                                    font-weight="bold" font-family="Source Sans 3">Dosso</text>
+                                <circle cx="115" cy="265" r="4" fill="#F6AD55" opacity="0.7" />
+
+                                <!-- Tillaberi -->
+                                <polygon points="20,160 100,180 80,240 60,270 20,270 10,220" fill="#74C69D"
+                                    opacity="0.45" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=0.75"
+                                    onmouseout="this.style.opacity=0.45" />
+                                <text x="50" y="215" text-anchor="middle" font-size="9" fill="white" font-weight="bold"
+                                    font-family="Source Sans 3">Tillabéri</text>
+                                <circle cx="55" cy="228" r="4" fill="#F6AD55" opacity="0.7" />
+
+                                <!-- Diffa -->
+                                <polygon points="380,160 480,160 490,240 420,260 400,260 420,200" fill="#95D5B2"
+                                    opacity="0.4" stroke="white" stroke-width="1.5"
+                                    style="cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity=0.7"
+                                    onmouseout="this.style.opacity=0.4" />
+                                <text x="445" y="205" text-anchor="middle" font-size="10" fill="white"
+                                    font-weight="bold" font-family="Source Sans 3">Diffa</text>
+                                <circle cx="450" cy="215" r="4" fill="#FC8181" opacity="0.8" />
+
+                                <!-- Niamey -->
+                                <circle cx="65" cy="270" r="8" fill="var(--gold)" stroke="white" stroke-width="2" />
+                                <text x="65" y="295" text-anchor="middle" font-size="8" fill="var(--forest)"
+                                    font-weight="bold" font-family="Source Sans 3">Niamey</text>
+
+                                <!-- Legend -->
+                                <rect x="10" y="10" width="120" height="50" rx="6" fill="rgba(255,255,255,0.85)" />
+                                <circle cx="24" cy="24" r="5" fill="#F6AD55" />
+                                <text x="34" y="28" font-size="9" fill="#4A5568" font-family="Source Sans 3">Agent
+                                    actif</text>
+                                <circle cx="24" cy="40" r="5" fill="#FC8181" />
+                                <text x="34" y="44" font-size="9" fill="#4A5568" font-family="Source Sans 3">Hors
+                                    ligne</text>
+                                <rect x="17" y="50" width="10" height="4" rx="2" fill="#2D6A4F" opacity="0.7" />
+                                <text x="34" y="58" font-size="9" fill="#4A5568" font-family="Source Sans 3">Zone
+                                    active</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Regions list -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Activité par région</div>
+                                <div class="card-sub">COLLECTES TOTALES</div>
+                            </div>
+                        </div>
+                        <div class="card-body" style="padding:12px">
+                            <div class="region-list" id="region-list">
+                                <!-- Injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts row -->
+                <div class="grid-2 fade-in-3">
+
+                    <!-- Trend chart -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">📈 Évolution des collectes</div>
+                                <div class="card-sub">30 DERNIERS JOURS</div>
+                            </div>
+                            <div style="font-size:11px;color:var(--forest-light);font-weight:700">+34% ce mois</div>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="trendChart" height="160"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Breakdown chart -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">🥧 Répartition par type</div>
+                                <div class="card-sub">ACTIVITÉS ENREGISTRÉES</div>
+                            </div>
+                        </div>
+                        <div class="card-body" style="display:flex;align-items:center;gap:20px">
+                            <canvas id="pieChart" width="160" height="160"></canvas>
+                            <div style="flex:1">
+                                <div id="pie-legend"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agents table + Activity feed -->
+                <div class="grid-2 fade-in-4">
+
+                    <!-- Agents -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">👤 Agents terrain</div>
+                                <div class="card-sub">38 ACTIFS AUJOURD'HUI</div>
+                            </div>
+                            <button class="btn btn-outline" style="font-size:11px;padding:5px 10px">Voir tous</button>
+                        </div>
+                        <div style="overflow-x:auto">
+                            <table class="table" id="agents-table">
+                                <thead>
+                                    <tr>
+                                        <th>Agent</th>
+                                        <th>Région</th>
+                                        <th>Collectes</th>
+                                        <th>Sync</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="agents-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Activity feed -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">⚡ Activité en temps réel</div>
+                                <div class="card-sub">DERNIÈRES SYNCHRONISATIONS</div>
+                            </div>
+                            <div class="online-pill">
+                                <div class="online-dot"></div> Live
+                            </div>
+                        </div>
+                        <div class="card-body" style="padding:0 20px">
+                            <div id="activity-feed"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- World Bank Export Panel -->
+                <div class="wb-panel fade-in-4" style="margin-bottom:20px">
+                    <h3>📄 Rapport Banque Mondiale — Mission de supervision</h3>
+                    <p>Générez automatiquement le rapport PDO au format requis par la Banque Mondiale.<br>
+                        Données extraites en temps réel depuis les collectes terrain synchronisées.</p>
+                    <div class="wb-metrics">
+                        <div class="wb-metric">
+                            <div class="wb-metric-val">2,847</div>
+                            <div class="wb-metric-label">PDO-1: BÉNÉFICIAIRES</div>
+                        </div>
+                        <div class="wb-metric">
+                            <div class="wb-metric-val">127</div>
+                            <div class="wb-metric-label">PDO-2: PÉRIMÈTRES</div>
+                        </div>
+                        <div class="wb-metric">
+                            <div class="wb-metric-val">0.14%</div>
+                            <div class="wb-metric-label">PDO-1 / OBJECTIF</div>
+                        </div>
+                    </div>
+                    <div class="wb-buttons">
+                        <button class="btn btn-gold" onclick="openModal()">📄 Générer rapport PDF</button>
+                        <button class="btn" style="background:rgba(255,255,255,0.15);color:white">📊 Export
+                            Excel</button>
+                        <button class="btn" style="background:rgba(255,255,255,0.15);color:white">📧 Envoyer par
+                            email</button>
+                    </div>
+                </div>
+
+            </div><!-- /content -->
+        </div><!-- /main -->
+    </div><!-- /layout -->
+
+    <!-- ── PDF MODAL ──────────────────────────────────────────────────────────── -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">📄 Rapport PDO — Format Banque Mondiale</div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div
+                    style="background:var(--forest-pale);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:12px;color:var(--forest-mid)">
+                    🏛️ Rapport généré pour la mission de supervision IDA Credit #76070<br>
+                    <strong>Date:</strong> <span id="report-date"></span> &nbsp;|&nbsp;
+                    <strong>Période:</strong> Phase 1 (2025–2030)
+                </div>
+
+                <div class="report-section">
+                    <h4>1. Indicateurs de Développement (PDO)</h4>
+                    <div class="report-row"><span class="report-key">PDO Indicateur 1 — Bénéficiaires
+                            directs</span><span class="report-val green">2,847 / 2,000,000</span></div>
+                    <div class="report-row"><span class="report-key">— dont femmes (objectif 40%)</span><span
+                            class="report-val">38.2%</span></div>
+                    <div class="report-row"><span class="report-key">— dont jeunes (objectif 30%)</span><span
+                            class="report-val">29.1%</span></div>
+                    <div class="report-row"><span class="report-key">PDO Indicateur 2 — Hectares irrigués
+                            aménagés</span><span class="report-val green">847 ha / 18,100 ha</span></div>
+                    <div class="report-row"><span class="report-key">PDO Indicateur 3 — Personnes avec résilience
+                            renforcée</span><span class="report-val green">4,200 / 3,000,000</span></div>
+                </div>
+
+                <div class="report-section">
+                    <h4>2. Couverture géographique</h4>
+                    <div class="report-row"><span class="report-key">Régions couvertes</span><span class="report-val">7
+                            / 8</span></div>
+                    <div class="report-row"><span class="report-key">Sites actifs</span><span
+                            class="report-val">127</span></div>
+                    <div class="report-row"><span class="report-key">Agents terrain déployés</span><span
+                            class="report-val">38</span></div>
+                    <div class="report-row"><span class="report-key">Collectes terrain totales</span><span
+                            class="report-val">1,203</span></div>
+                </div>
+
+                <div class="report-section">
+                    <h4>3. Performance de collecte des données</h4>
+                    <div class="report-row"><span class="report-key">Taux de synchronisation</span><span
+                            class="report-val green">96.4%</span></div>
+                    <div class="report-row"><span class="report-key">Données avec coordonnées GPS</span><span
+                            class="report-val green">100%</span></div>
+                    <div class="report-row"><span class="report-key">Données avec photo</span><span
+                            class="report-val">87.3%</span></div>
+                    <div class="report-row"><span class="report-key">Données en attente sync</span><span
+                            class="report-val gold">43 enregistrements</span></div>
+                </div>
+
+                <div class="report-section">
+                    <h4>4. Composante 1 — Production agricole</h4>
+                    <div class="report-row"><span class="report-key">Bénéficiaires semences améliorées</span><span
+                            class="report-val">1,240</span></div>
+                    <div class="report-row"><span class="report-key">Accès irrigation — Oui</span><span
+                            class="report-val">847 (29.8%)</span></div>
+                    <div class="report-row"><span class="report-key">Culture principale dominante</span><span
+                            class="report-val">Mil / Gero (42%)</span></div>
+                </div>
+
+                <div class="report-section">
+                    <h4>5. Composante Élevage</h4>
+                    <div class="report-row"><span class="report-key">Éleveurs enregistrés</span><span
+                            class="report-val">312</span></div>
+                    <div class="report-row"><span class="report-key">Accès services vétérinaires</span><span
+                            class="report-val">189 (60.6%)</span></div>
+                    <div class="report-row"><span class="report-key">Espèce dominante</span><span
+                            class="report-val">Bovins (38%)</span></div>
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:20px">
+                    <button class="btn btn-forest" style="flex:1" onclick="downloadReport()">
+                        ⬇ Télécharger PDF
+                    </button>
+                    <button class="btn btn-outline" onclick="closeModal()">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/charts.js"></script>
+    <script src="assets/js/dashboard.js"></script>
+</body>
+
+</html>
